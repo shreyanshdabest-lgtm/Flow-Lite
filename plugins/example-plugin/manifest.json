@@ -1,0 +1,33 @@
+{
+  "id": "plugin-text-stats",
+  "name": "Text Statistics Pack",
+  "version": "1.0.0",
+  "author": "FlowLite Community",
+  "description": "Adds a sandboxed Text Statistics node that counts characters, words, lines, and estimated reading time on any workflow text payload.",
+  "entryPoint": "manifest-declarative",
+  "permissions": [
+    "read:node_input",
+    "write:node_output"
+  ],
+  "nodeTypes": [
+    {
+      "type": "plugin.text_stats",
+      "name": "Text Statistics",
+      "description": "Count characters, words, lines, and estimated reading time.",
+      "category": "plugins",
+      "icon": "AlignLeft",
+      "inputs": [{ "id": "in", "label": "In" }],
+      "outputs": [{ "id": "out", "label": "Out" }],
+      "configFields": [
+        {
+          "key": "text",
+          "label": "Static Text Override (optional)",
+          "type": "textarea",
+          "placeholder": "Leave blank to analyze incoming node payload",
+          "defaultValue": ""
+        }
+      ],
+      "defaultConfig": { "text": "" }
+    }
+  ]
+}

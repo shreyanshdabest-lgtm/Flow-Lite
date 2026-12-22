@@ -1,0 +1,236 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "@xyflow/react/dist/style.css";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* FlowLite Design System Tokens */
+  --color-fl-accent: #8b7cff;
+  --color-fl-accent-hover: #7a69ff;
+  --color-fl-secondary: #6c8cff;
+  --color-fl-success: #22c55e;
+  --color-fl-warning: #f59e0b;
+  --color-fl-error: #ef4444;
+}
+
+:root {
+  --fl-bg: #f7f8fa;
+  --fl-sidebar: #ffffff;
+  --fl-card: #ffffff;
+  --fl-elevated: #f1f3f6;
+  --fl-border: #e5e7eb;
+  --fl-text: #111827;
+  --fl-text-secondary: #4b5563;
+  --fl-text-muted: #6b7280;
+  --fl-accent: #6d5df6;
+  --fl-accent-hover: #5b4be3;
+}
+
+.dark {
+  --fl-bg: #101114;
+  --fl-sidebar: #141519;
+  --fl-card: #191b20;
+  --fl-elevated: #202229;
+  --fl-border: #292c34;
+  --fl-text: #f3f4f6;
+  --fl-text-secondary: #9ca3af;
+  --fl-text-muted: #6b7280;
+  --fl-accent: #8b7cff;
+  --fl-accent-hover: #7b6bff;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body {
+    background-color: var(--fl-bg);
+    color: var(--fl-text);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--fl-accent);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.22);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.38);
+}
+
+/* Subtle modal & panel entrance animation */
+@keyframes fl-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.fl-enter {
+  animation: fl-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fl-node-running {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(108, 140, 255, 0.45), 0 0 16px rgba(108, 140, 255, 0.18);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgba(108, 140, 255, 0.85), 0 0 22px rgba(108, 140, 255, 0.32);
+  }
+}
+
+.fl-node-running {
+  animation: fl-node-running 1.4s ease-in-out infinite;
+}
+
+@keyframes fl-node-new {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.fl-node-new {
+  animation: fl-node-new 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 0 1px rgba(139, 124, 255, 0.7), 0 0 22px rgba(139, 124, 255, 0.24);
+}
+
+@keyframes fl-node-building {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(139, 124, 255, 0.5), 0 0 18px rgba(139, 124, 255, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 0 2px rgba(108, 140, 255, 0.9), 0 0 28px rgba(108, 140, 255, 0.35);
+  }
+}
+
+.fl-node-building {
+  animation: fl-node-building 1.1s ease-in-out infinite;
+}
+
+@keyframes fl-mic-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.fl-mic-ring {
+  animation: fl-mic-ring 1.7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* React Flow theme integration */
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: #9ca3af;
+  --xy-edge-stroke-selected: #6d5df6;
+  --xy-handle-background-color: #6d5df6;
+  --xy-handle-border-color: #ffffff;
+  --xy-controls-button-background-color: #ffffff;
+  --xy-controls-button-background-color-hover: #f1f3f6;
+  --xy-controls-button-color: #374151;
+  --xy-controls-button-border-color: #e5e7eb;
+  --xy-minimap-background-color: #ffffff;
+  --xy-minimap-mask-background-color: rgba(17, 24, 39, 0.08);
+}
+
+.dark .react-flow {
+  --xy-edge-stroke: #464c5a;
+  --xy-edge-stroke-selected: #8b7cff;
+  --xy-handle-background-color: #8b7cff;
+  --xy-handle-border-color: #191b20;
+  --xy-controls-button-background-color: #191b20;
+  --xy-controls-button-background-color-hover: #202229;
+  --xy-controls-button-color: #d1d5db;
+  --xy-controls-button-border-color: #292c34;
+  --xy-minimap-background-color: #141519;
+  --xy-minimap-mask-background-color: rgba(0, 0, 0, 0.55);
+}
+
+.react-flow__edge-path {
+  stroke-width: 1.75;
+  transition: stroke 160ms ease;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke-width: 2.25;
+}
+
+.react-flow__controls {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--xy-controls-button-border-color);
+  box-shadow: none;
+}
+
+.react-flow__minimap {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--xy-controls-button-border-color);
+}
+
+.react-flow__handle {
+  width: 9px;
+  height: 9px;
+  border-width: 2px;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.react-flow__handle:hover {
+  transform: scale(1.3);
+}
+
+.react-flow__attribution {
+  background: transparent !important;
+  color: rgba(156, 163, 175, 0.4) !important;
+  font-size: 10px !important;
+}
+
+.react-flow__attribution a {
+  color: inherit !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "serverUrl": "ws://127.0.0.1:3000/ws/desktop",
+  "pairingToken": "PASTE_TOKEN_FROM_FLOWLITE_DESKTOP_AGENT_PAGE",
+  "allowedApps": [
+    "notepad.exe",
+    "calc.exe",
+    "explorer.exe"
+  ],
+  "allowedFolderRoots": [
+    "C:\\Users\\YourName\\Documents",
+    "C:\\Users\\YourName\\Downloads"
+  ]
+}

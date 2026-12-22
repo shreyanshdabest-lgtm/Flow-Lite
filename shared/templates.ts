@@ -1,0 +1,750 @@
+import type { WorkflowTemplate } from './types';
+
+export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
+  {
+    id: 'tpl-organize-downloads',
+    name: 'Organize Downloads Folder',
+    category: 'Files',
+    description: 'Inspects files in the workspace downloads folder, groups them into subfolders by extension, writes a summary report, and sends a notification.',
+    estimatedSetup: '1 min',
+    requiredIntegrations: ['filesystem'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 60, y: 160 },
+        data: { nodeType: 'trigger.manual', label: 'Start Cleanup', config: { payload: '{"folder":"downloads"}' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 340, y: 160 },
+        data: {
+          nodeType: 'action.list_files',
+          label: 'Organize by Extension',
+          config: { directory: 'downloads', organizeByExtension: true, renamePrefix: '' },
+        },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 640, y: 160 },
+        data: {
+          nodeType: 'utility.text_formatter',
+          label: 'Format Summary',
+          config: { template: 'Organized {{input.movedCount}} file(s) inside {{input.directory}}.', transform: 'none' },
+        },
+      },
+      {
+        id: 'n4',
+        type: 'flowNode',
+        position: { x: 940, y: 160 },
+        data: {
+          nodeType: 'action.write_file',
+          label: 'Save Report',
+          config: { path: 'output/downloads-summary.txt', content: '{{input.formatted}}', append: false },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-4', source: 'n3', target: 'n4', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+  {
+    id: 'tpl-monitor-website',
+    name: 'Monitor Website Availability',
+    category: 'Monitoring',
+    description: 'Fetches a target URL, branches on HTTP status code, and notifies you whether the endpoint is healthy or unreachable.',
+    estimatedSetup: '2 min',
+    requiredIntegrations: ['http'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 40, y: 180 },
+        data: { nodeType: 'trigger.schedule', label: 'Every 5 Minutes', config: { frequency: 'cron', cron: '*/5 * * * *' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 320, y: 180 },
+        data: {
+          nodeType: 'action.http_request',
+          label: 'Check Endpoint',
+          config: { method: 'GET', url: 'https://httpbin.org/status/200', headers: '{}', body: '' },
+        },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 600, y: 180 },
+        data: {
+          nodeType: 'logic.if_else',
+          label: 'Status is 200?',
+          config: { leftExpression: 'input.status', operator: 'equals', rightValue: '200' },
+        },
+      },
+      {
+        id: 'n4',
+        type: 'flowNode',
+        position: { x: 900, y: 80 },
+        data: {
+          nodeType: 'utility.logger',
+          label: 'Log Healthy',
+          config: { message: 'Website healthy ({{input.status}}) in {{input.durationMs}}ms', level: 'info' },
+        },
+      },
+      {
+        id: 'n5',
+        type: 'flowNode',
+        position: { x: 900, y: 280 },
+        data: {
+          nodeType: 'action.notify',
+          label: 'Alert Outage',
+          config: { title: 'Website Alert', message: 'Endpoint returned HTTP {{input.status}}', level: 'warning' },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-4', source: 'n3', target: 'n4', sourceHandle: 'true', targetHandle: 'in', label: 'True' },
+      { id: 'e3-5', source: 'n3', target: 'n5', sourceHandle: 'false', targetHandle: 'in', label: 'False' },
+    ],
+  },
+  {
+    id: 'tpl-discord-file-alert',
+    name: 'Discord Alert on New File',
+    category: 'Messaging',
+    description: 'Detects files in the inbox directory, prepares a formatted message, and forwards an alert to Discord.',
+    estimatedSetup: '2 min',
+    requiredIntegrations: ['filesystem', 'discord'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 60, y: 160 },
+        data: { nodeType: 'trigger.file_created', label: 'File in Inbox', config: { directory: 'inbox', pattern: '*' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 360, y: 160 },
+        data: {
+          nodeType: 'action.list_files',
+          label: 'Scan Inbox',
+          config: { directory: 'inbox', organizeByExtension: false, renamePrefix: '' },
+        },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 660, y: 160 },
+        data: {
+          nodeType: 'action.discord_webhook',
+          label: 'Notify Discord',
+          config: { content: 'New files detected in {{input.directory}}: {{input.count}} file(s).' },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+  {
+    id: 'tpl-backup-folders',
+    name: 'Backup Workspace File',
+    category: 'Files',
+    description: 'Copies a target document into the backups folder and appends a timestamped backup entry to the audit log.',
+    estimatedSetup: '1 min',
+    requiredIntegrations: ['filesystem'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 60, y: 160 },
+        data: { nodeType: 'trigger.manual', label: 'Run Backup', config: { payload: '{"job":"nightly-backup"}' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 340, y: 160 },
+        data: {
+          nodeType: 'action.copy_file',
+          label: 'Copy to Backups',
+          config: { source: 'inbox/welcome.txt', destination: 'backups/welcome-backup.txt' },
+        },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 640, y: 160 },
+        data: {
+          nodeType: 'utility.datetime',
+          label: 'Timestamp',
+          config: { timezone: 'UTC' },
+        },
+      },
+      {
+        id: 'n4',
+        type: 'flowNode',
+        position: { x: 920, y: 160 },
+        data: {
+          nodeType: 'action.write_file',
+          label: 'Log Backup',
+          config: { path: 'backups/history.log', content: 'Backup completed at {{input.iso}}\n', append: true },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-4', source: 'n3', target: 'n4', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+  {
+    id: 'tpl-rename-files',
+    name: 'Batch Rename Files',
+    category: 'Files',
+    description: 'Adds a clean prefix to files inside a workspace folder and logs the renamed entries.',
+    estimatedSetup: '1 min',
+    requiredIntegrations: ['filesystem'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 60, y: 160 },
+        data: { nodeType: 'trigger.manual', label: 'Start Rename', config: { payload: '{}' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 350, y: 160 },
+        data: {
+          nodeType: 'action.list_files',
+          label: 'Prefix Files',
+          config: { directory: 'rename-demo', organizeByExtension: false, renamePrefix: 'archive_' },
+        },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 660, y: 160 },
+        data: {
+          nodeType: 'utility.logger',
+          label: 'Log Renamed',
+          config: { message: 'Processed {{input.count}} file(s) in {{input.directory}}', level: 'info' },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+  {
+    id: 'tpl-check-api',
+    name: 'Periodic API Check',
+    category: 'Monitoring',
+    description: 'Polls a public JSON API endpoint, transforms the response, and stores a timestamped snapshot file.',
+    estimatedSetup: '2 min',
+    requiredIntegrations: ['http', 'filesystem'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 60, y: 160 },
+        data: { nodeType: 'trigger.schedule', label: 'Hourly Check', config: { frequency: 'hourly', cron: '0 * * * *' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 340, y: 160 },
+        data: {
+          nodeType: 'action.http_request',
+          label: 'Fetch API Status',
+          config: { method: 'GET', url: 'https://api.github.com/zen', headers: '{}', body: '' },
+        },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 640, y: 160 },
+        data: {
+          nodeType: 'logic.transform_json',
+          label: 'Shape Snapshot',
+          config: { template: '{"status":"{{input.status}}","body":"{{input.body}}","checkedAt":"{{now()}}"}' },
+        },
+      },
+      {
+        id: 'n4',
+        type: 'flowNode',
+        position: { x: 940, y: 160 },
+        data: {
+          nodeType: 'action.write_file',
+          label: 'Save Snapshot',
+          config: { path: 'output/api-check.json', content: '{{toString(input)}}', append: false },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-4', source: 'n3', target: 'n4', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+  {
+    id: 'tpl-scheduled-reminder',
+    name: 'Scheduled Daily Reminder',
+    category: 'Productivity',
+    description: 'Generates a timestamped daily standup reminder, saves a quick log, and delivers a live workspace notification.',
+    estimatedSetup: '30 sec',
+    requiredIntegrations: [],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 60, y: 160 },
+        data: { nodeType: 'trigger.schedule', label: 'Daily at 09:00', config: { frequency: 'daily', cron: '0 9 * * *' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 340, y: 160 },
+        data: { nodeType: 'utility.datetime', label: 'Current Time', config: { timezone: 'UTC' } },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 620, y: 160 },
+        data: {
+          nodeType: 'utility.text_formatter',
+          label: 'Compose Reminder',
+          config: { template: 'Standup reminder triggered at {{input.formatted}}.', transform: 'none' },
+        },
+      },
+      {
+        id: 'n4',
+        type: 'flowNode',
+        position: { x: 910, y: 160 },
+        data: {
+          nodeType: 'action.notify',
+          label: 'Send Reminder',
+          config: { title: 'Daily Reminder', message: '{{input.formatted}}', level: 'info' },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-4', source: 'n3', target: 'n4', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+  {
+    id: 'tpl-github-activity',
+    name: 'Monitor GitHub Repository',
+    category: 'Developer',
+    description: 'Fetches latest repository metadata from the GitHub REST API and logs star count and open issues.',
+    estimatedSetup: '1 min',
+    requiredIntegrations: ['github', 'http'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 60, y: 160 },
+        data: { nodeType: 'trigger.manual', label: 'Check Repo', config: { payload: '{"repo":"vitejs/vite"}' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 350, y: 160 },
+        data: {
+          nodeType: 'action.http_request',
+          label: 'Fetch Repo Info',
+          config: { method: 'GET', url: 'https://api.github.com/repos/vitejs/vite', headers: '{"Accept":"application/vnd.github+json"}', body: '' },
+        },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 650, y: 160 },
+        data: {
+          nodeType: 'utility.logger',
+          label: 'Log Repo Summary',
+          config: { message: 'GitHub response HTTP {{input.status}} for vitejs/vite', level: 'info' },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+  {
+    id: 'tpl-gmail-ai-slack',
+    name: 'Gmail Inbox Digest with AI & Slack',
+    category: 'AI Agents',
+    description: 'Lists unread Gmail messages, summarizes them with your own Vault API key via AI Agent, and posts a concise digest to Slack.',
+    estimatedSetup: '2 min',
+    requiredIntegrations: ['gmail', 'byo_ai_agent', 'slack'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 40, y: 160 },
+        data: { nodeType: 'trigger.schedule', label: 'Every Morning', config: { frequency: 'daily', cron: '0 8 * * *' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 320, y: 160 },
+        data: {
+          nodeType: 'action.gmail_list',
+          label: 'Fetch Unread Gmail',
+          config: { query: 'is:unread', maxResults: 10 },
+        },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 600, y: 160 },
+        data: {
+          nodeType: 'action.ai_agent',
+          label: 'Summarize Emails',
+          config: {
+            credentialKeyName: 'OPENAI_API_KEY',
+            model: '',
+            systemPrompt: 'Summarize unread email metadata into 3 short bullet points.',
+            prompt: 'Unread query result: {{toString(input)}}',
+            jsonOutput: false,
+            temperature: 0.3,
+          },
+        },
+      },
+      {
+        id: 'n4',
+        type: 'flowNode',
+        position: { x: 880, y: 160 },
+        data: {
+          nodeType: 'action.slack_message',
+          label: 'Post Slack Digest',
+          config: { channel: '#inbox-digest', text: 'Morning Gmail Digest:\n{{input.text}}' },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-4', source: 'n3', target: 'n4', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+  {
+    id: 'tpl-stripe-sheets-notion',
+    name: 'Stripe Revenue Log to Sheets & Notion',
+    category: 'CRM & Commerce',
+    description: 'Fetches recent Stripe charges, checks API health status, appends a row to Google Sheets, and logs a snapshot page in Notion.',
+    estimatedSetup: '3 min',
+    requiredIntegrations: ['stripe', 'google_sheets', 'notion'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 40, y: 160 },
+        data: { nodeType: 'trigger.schedule', label: 'Daily Finance Sync', config: { frequency: 'daily', cron: '0 18 * * *' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 320, y: 160 },
+        data: { nodeType: 'action.stripe_list_charges', label: 'List Stripe Charges', config: { limit: 15 } },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 600, y: 160 },
+        data: {
+          nodeType: 'logic.if_else',
+          label: 'Charges Retrieved?',
+          config: { leftExpression: 'input.status', operator: 'equals', rightValue: '200' },
+        },
+      },
+      {
+        id: 'n4',
+        type: 'flowNode',
+        position: { x: 900, y: 80 },
+        data: {
+          nodeType: 'action.sheets_append',
+          label: 'Append to Sheet',
+          config: {
+            spreadsheetId: 'YOUR_SPREADSHEET_ID',
+            range: 'Sheet1!A:Z',
+            values: '["Stripe Sync","{{input.status}}","{{now()}}"]',
+          },
+        },
+      },
+      {
+        id: 'n5',
+        type: 'flowNode',
+        position: { x: 1180, y: 80 },
+        data: {
+          nodeType: 'action.notion_create_page',
+          label: 'Log in Notion',
+          config: { databaseId: '', title: 'Daily Stripe Report', content: 'Synced charges at {{now()}}' },
+        },
+      },
+      {
+        id: 'n6',
+        type: 'flowNode',
+        position: { x: 900, y: 260 },
+        data: {
+          nodeType: 'action.notify',
+          label: 'Warn Finance',
+          config: { title: 'Stripe Sync Warning', message: 'Charge fetch returned status {{input.status}}', level: 'warning' },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-4', source: 'n3', target: 'n4', sourceHandle: 'true', targetHandle: 'in', label: 'True' },
+      { id: 'e4-5', source: 'n4', target: 'n5', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-6', source: 'n3', target: 'n6', sourceHandle: 'false', targetHandle: 'in', label: 'False' },
+    ],
+  },
+  {
+    id: 'tpl-webhook-hubspot-sendgrid',
+    name: 'Lead Capture: Webhook to HubSpot & Email',
+    category: 'CRM & Commerce',
+    description: 'Receives lead payloads via webhook, creates a HubSpot contact, posts a team alert to Slack, and sends a welcome email via SendGrid.',
+    estimatedSetup: '2 min',
+    requiredIntegrations: ['hubspot', 'slack', 'sendgrid'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 40, y: 160 },
+        data: { nodeType: 'trigger.webhook', label: 'Incoming Lead', config: { requireSecret: false } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 320, y: 160 },
+        data: {
+          nodeType: 'action.hubspot_create_contact',
+          label: 'Create HubSpot Contact',
+          config: { email: '{{input.email}}', firstName: '{{input.firstName}}', lastName: '{{input.lastName}}' },
+        },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 600, y: 160 },
+        data: {
+          nodeType: 'action.slack_message',
+          label: 'Alert Sales Slack',
+          config: { channel: '#sales-leads', text: 'New lead synced to HubSpot: {{input.created}}' },
+        },
+      },
+      {
+        id: 'n4',
+        type: 'flowNode',
+        position: { x: 880, y: 160 },
+        data: {
+          nodeType: 'action.sendgrid_email',
+          label: 'Send Welcome Email',
+          config: {
+            to: 'lead@example.com',
+            subject: 'Welcome to FlowLite',
+            text: 'Thanks for reaching out — our team will follow up shortly.',
+          },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-4', source: 'n3', target: 'n4', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+  {
+    id: 'tpl-shopify-ai-linear',
+    name: 'Shopify Order Triage with AI & Linear',
+    category: 'CRM & Commerce',
+    description: 'Pulls open Shopify orders, asks your BYO-key AI Agent to flag fulfillment priorities, creates a Linear issue, and texts via Twilio.',
+    estimatedSetup: '3 min',
+    requiredIntegrations: ['shopify', 'byo_ai_agent', 'linear', 'twilio'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 40, y: 160 },
+        data: { nodeType: 'trigger.manual', label: 'Check Open Orders', config: { payload: '{"window":"today"}' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 320, y: 160 },
+        data: { nodeType: 'action.shopify_list_orders', label: 'Fetch Shopify Orders', config: { status: 'open', limit: 10 } },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 600, y: 160 },
+        data: {
+          nodeType: 'action.ai_agent',
+          label: 'Triage Orders',
+          config: {
+            credentialKeyName: 'OPENAI_API_KEY',
+            model: '',
+            systemPrompt: 'Identify urgent fulfillment orders and summarize action items concisely.',
+            prompt: 'Orders payload: {{toString(input)}}',
+            jsonOutput: false,
+            temperature: 0.2,
+          },
+        },
+      },
+      {
+        id: 'n4',
+        type: 'flowNode',
+        position: { x: 880, y: 80 },
+        data: {
+          nodeType: 'action.linear_create_issue',
+          label: 'Create Linear Issue',
+          config: { teamId: '', title: 'Order fulfillment triage', description: '{{input.text}}' },
+        },
+      },
+      {
+        id: 'n5',
+        type: 'flowNode',
+        position: { x: 880, y: 240 },
+        data: {
+          nodeType: 'action.twilio_sms',
+          label: 'SMS Ops Alert',
+          config: { to: '+15551234567', body: 'Shopify triage ready: {{input.text}}' },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-4', source: 'n3', target: 'n4', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-5', source: 'n3', target: 'n5', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+  {
+    id: 'tpl-supabase-ai-resend',
+    name: 'Supabase Weekly AI Report via Resend',
+    category: 'AI Agents',
+    description: 'Queries recent rows from a Supabase table, generates an executive summary with your Vault AI key, and emails it using Resend.',
+    estimatedSetup: '2 min',
+    requiredIntegrations: ['supabase', 'byo_ai_agent', 'resend'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 40, y: 160 },
+        data: { nodeType: 'trigger.schedule', label: 'Weekly Digest', config: { frequency: 'weekly', cron: '0 9 * * 1' } },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 320, y: 160 },
+        data: {
+          nodeType: 'action.supabase_query',
+          label: 'Query Supabase Events',
+          config: { table: 'events', operation: 'select', payloadJson: '{}', limit: 25 },
+        },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 600, y: 160 },
+        data: {
+          nodeType: 'action.ai_agent',
+          label: 'Draft Weekly Report',
+          config: {
+            credentialKeyName: 'OPENAI_API_KEY',
+            model: '',
+            systemPrompt: 'Write a crisp executive summary highlighting key metrics and trends.',
+            prompt: 'Rows: {{toString(input.rows)}}',
+            jsonOutput: false,
+            temperature: 0.4,
+          },
+        },
+      },
+      {
+        id: 'n4',
+        type: 'flowNode',
+        position: { x: 880, y: 160 },
+        data: {
+          nodeType: 'action.resend_email',
+          label: 'Email via Resend',
+          config: {
+            to: 'team@example.com',
+            subject: 'Weekly FlowLite Data Digest',
+            html: '<p>{{input.text}}</p>',
+          },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e3-4', source: 'n3', target: 'n4', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+  {
+    id: 'tpl-ai-gmail-reply',
+    name: 'AI Reply Drafter & Gmail Sender',
+    category: 'Google Workspace',
+    description: 'Uses your encrypted OpenAI, Anthropic, or Groq key to compose a polished response and sends it directly through Gmail.',
+    estimatedSetup: '1 min',
+    requiredIntegrations: ['byo_ai_agent', 'gmail'],
+    nodes: [
+      {
+        id: 'n1',
+        type: 'flowNode',
+        position: { x: 60, y: 160 },
+        data: {
+          nodeType: 'trigger.manual',
+          label: 'Customer Inquiry',
+          config: { payload: '{"message":"Can you share setup instructions for FlowLite?"}' },
+        },
+      },
+      {
+        id: 'n2',
+        type: 'flowNode',
+        position: { x: 360, y: 160 },
+        data: {
+          nodeType: 'action.ai_agent',
+          label: 'Draft Reply with AI',
+          config: {
+            credentialKeyName: 'OPENAI_API_KEY',
+            model: '',
+            systemPrompt: 'Write a friendly, concise customer support email reply.',
+            prompt: 'Customer message: {{input.message}}',
+            jsonOutput: false,
+            temperature: 0.5,
+          },
+        },
+      },
+      {
+        id: 'n3',
+        type: 'flowNode',
+        position: { x: 660, y: 160 },
+        data: {
+          nodeType: 'action.gmail_send',
+          label: 'Send via Gmail',
+          config: { to: 'customer@example.com', subject: 'Re: Your inquiry', body: '{{input.text}}' },
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1-2', source: 'n1', target: 'n2', sourceHandle: 'out', targetHandle: 'in' },
+      { id: 'e2-3', source: 'n2', target: 'n3', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
+];

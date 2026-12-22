@@ -1,0 +1,6 @@
+{
+  "name": "FlowLite",
+  "description": "Lightweight, local-first visual workflow automation platform with a live execution engine, scheduler, integrations, and plugin system.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
